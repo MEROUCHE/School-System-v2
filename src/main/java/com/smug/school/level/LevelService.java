@@ -5,11 +5,14 @@ import com.smug.school.common.NotFoundException;
 import com.smug.school.level.dto.LevelMapper;
 import com.smug.school.level.dto.LevelRequest;
 import com.smug.school.level.dto.LevelResponse;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import java.util.List;
+
+
+import com.smug.school.schoolclass.SchoolClassRepository;
 
 @Service
 @Transactional(readOnly = true)
@@ -17,10 +20,12 @@ public class LevelService {
 
     private final LevelRepository repository;
     private final LevelMapper mapper;
+    private final com.smug.school.schoolclass.SchoolClassRepository schoolClassRepository;
 
-    public LevelService(LevelRepository repository, LevelMapper mapper) {
+    public LevelService(LevelRepository repository, LevelMapper mapper, @Lazy SchoolClassRepository schoolClassRepository) {
         this.repository = repository;
         this.mapper = mapper;
+        this.schoolClassRepository = schoolClassRepository;
     }
 
     public List<LevelResponse> findAll() {
@@ -65,6 +70,9 @@ public class LevelService {
     @Transactional
     public void delete(Long id) {
         Level entity = getOrThrow(id);
+        if (schoolClassRepository.existsByLevelId(id)) {
+            throw new ConflictException("Cannot delete level: it is referenced by one or more classes");
+        }
         repository.delete(entity);
     }
 

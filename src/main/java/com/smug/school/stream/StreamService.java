@@ -6,8 +6,11 @@ import com.smug.school.stream.dto.StreamMapper;
 import com.smug.school.stream.dto.StreamRequest;
 import com.smug.school.stream.dto.StreamResponse;
 import org.springframework.data.domain.Sort;
+import com.smug.school.schoolclass.SchoolClassRepository;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
 
 import java.util.List;
 
@@ -17,10 +20,12 @@ public class StreamService {
 
     private final StreamRepository repository;
     private final StreamMapper mapper;
+    private final com.smug.school.schoolclass.SchoolClassRepository schoolClassRepository;
 
-    public StreamService(StreamRepository repository, StreamMapper mapper) {
+    public StreamService(StreamRepository repository, StreamMapper mapper, @Lazy SchoolClassRepository schoolClassRepository) {
         this.repository = repository;
         this.mapper = mapper;
+        this.schoolClassRepository = schoolClassRepository;
     }
 
     public List<StreamResponse> findAll() {

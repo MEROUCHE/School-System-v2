@@ -11,4 +11,6 @@ public interface LevelRepository extends JpaRepository<Level, Long> {
     boolean existsByOrderNo(Integer orderNo);
 
     boolean existsByOrderNoAndIdNot(Integer orderNo, Long id);
+
+    // Referenced by SchoolClassRepository — but we check via SchoolClassRepository to avoid circular deps
 }
