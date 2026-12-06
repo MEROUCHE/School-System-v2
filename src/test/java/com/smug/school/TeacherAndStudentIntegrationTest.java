@@ -1,16 +1,19 @@
 package com.smug.school;
 
+import com.smug.school.student.StudentRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -25,6 +28,9 @@ class TeacherAndStudentIntegrationTest {
 
     @Autowired
     private ObjectMapper objectMapper;
+
+    @Autowired
+    private StudentRepository studentRepository;
 
     // ===================== STUDENT TESTS =====================
 
@@ -215,6 +221,87 @@ class TeacherAndStudentIntegrationTest {
         } finally {
             mockMvc.perform(delete("/api/v1/students/{id}", id1));
             mockMvc.perform(delete("/api/v1/students/{id}", id2));
+        }
+    }
+
+    @Test
+    void student_list_without_search_returns_paginated_response() throws Exception {
+        mockMvc.perform(get("/api/v1/students"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content").isArray())
+                .andExpect(jsonPath("$.page").value(0))
+                .andExpect(jsonPath("$.size").value(20));
+
+        mockMvc.perform(get("/api/v1/students")
+                        .param("page", "0")
+                        .param("size", "10"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content").isArray())
+                .andExpect(jsonPath("$.page").value(0))
+                .andExpect(jsonPath("$.size").value(10));
+
+        mockMvc.perform(get("/api/v1/students")
+                        .param("page", "0")
+                        .param("size", "5")
+                        .param("search", "   "))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content").isArray())
+                .andExpect(jsonPath("$.page").value(0))
+                .andExpect(jsonPath("$.size").value(5));
+
+        assertThat(studentRepository.search(null, PageRequest.of(0, 10)).getContent()).isEmpty();
+    }
+
+    @Test
+    void student_list_without_search_paginates_existing_records() throws Exception {
+        MvcResult r1 = mockMvc.perform(post("/api/v1/students")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"firstName": "Amine", "lastName": "Khelifi"}
+                                """))
+                .andExpect(status().isCreated()).andReturn();
+        Long id1 = extractId(r1);
+
+        MvcResult r2 = mockMvc.perform(post("/api/v1/students")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"firstName": "Salma", "lastName": "Mansouri"}
+                                """))
+                .andExpect(status().isCreated()).andReturn();
+        Long id2 = extractId(r2);
+
+        MvcResult r3 = mockMvc.perform(post("/api/v1/students")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"firstName": "Karim", "lastName": "Toumi"}
+                                """))
+                .andExpect(status().isCreated()).andReturn();
+        Long id3 = extractId(r3);
+
+        try {
+            mockMvc.perform(get("/api/v1/students")
+                            .param("page", "0")
+                            .param("size", "2"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.content", hasSize(2)))
+                    .andExpect(jsonPath("$.page").value(0))
+                    .andExpect(jsonPath("$.size").value(2))
+                    .andExpect(jsonPath("$.totalElements").value(3))
+                    .andExpect(jsonPath("$.totalPages").value(2));
+
+            mockMvc.perform(get("/api/v1/students")
+                            .param("page", "1")
+                            .param("size", "2"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.content", hasSize(1)))
+                    .andExpect(jsonPath("$.page").value(1))
+                    .andExpect(jsonPath("$.size").value(2))
+                    .andExpect(jsonPath("$.totalElements").value(3))
+                    .andExpect(jsonPath("$.totalPages").value(2));
+        } finally {
+            mockMvc.perform(delete("/api/v1/students/{id}", id1));
+            mockMvc.perform(delete("/api/v1/students/{id}", id2));
+            mockMvc.perform(delete("/api/v1/students/{id}", id3));
         }
     }
 

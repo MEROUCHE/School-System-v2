@@ -10,9 +10,9 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
 
     @Query("""
             SELECT s FROM Student s
-            WHERE :search IS NULL
-               OR LOWER(s.firstName) LIKE LOWER(CONCAT('%', :search, '%'))
-               OR LOWER(s.lastName) LIKE LOWER(CONCAT('%', :search, '%'))
+            WHERE CAST(:search AS string) IS NULL
+               OR LOWER(s.firstName) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))
+               OR LOWER(s.lastName) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))
             """)
     Page<Student> search(@Param("search") String search, Pageable pageable);
 }

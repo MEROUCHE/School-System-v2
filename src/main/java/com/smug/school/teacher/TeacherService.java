@@ -9,10 +9,15 @@ import com.smug.school.subject.SubjectService;
 import com.smug.school.teacher.dto.TeacherMapper;
 import com.smug.school.teacher.dto.TeacherRequest;
 import com.smug.school.teacher.dto.TeacherResponse;
+import com.smug.school.teachingassignment.TeachingAssignmentRepository;
+import com.smug.school.teachingassignment.dto.TeachingAssignmentMapper;
+import com.smug.school.teachingassignment.dto.TeachingAssignmentResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
 
 @Service
 @Transactional(readOnly = true)
@@ -21,11 +26,21 @@ public class TeacherService {
     private final TeacherRepository repository;
     private final TeacherMapper mapper;
     private final SubjectService subjectService;
+    private final TeachingAssignmentRepository teachingAssignmentRepository;
+    private final TeachingAssignmentMapper teachingAssignmentMapper;
 
-    public TeacherService(TeacherRepository repository, TeacherMapper mapper, SubjectService subjectService) {
+    public TeacherService(
+            TeacherRepository repository,
+            TeacherMapper mapper,
+            SubjectService subjectService,
+            TeachingAssignmentRepository teachingAssignmentRepository,
+            TeachingAssignmentMapper teachingAssignmentMapper
+    ) {
         this.repository = repository;
         this.mapper = mapper;
         this.subjectService = subjectService;
+        this.teachingAssignmentRepository = teachingAssignmentRepository;
+        this.teachingAssignmentMapper = teachingAssignmentMapper;
     }
 
     public PageResponse<TeacherResponse> findAll(Long subjectId, Pageable pageable) {
@@ -78,9 +93,21 @@ public class TeacherService {
         return mapper.toResponse(repository.save(entity));
     }
 
+    public List<TeachingAssignmentResponse> getAssignments(Long id) {
+        getOrThrow(id);
+        return teachingAssignmentRepository
+                .findByTeacherIdOrderBySchoolClassAcademicYearStartDateDescSchoolClassNameAsc(id)
+                .stream()
+                .map(teachingAssignmentMapper::toResponse)
+                .toList();
+    }
+
     @Transactional
     public void delete(Long id) {
         Teacher entity = getOrThrow(id);
+        if (teachingAssignmentRepository.existsByTeacherId(id)) {
+            throw new ConflictException("Cannot delete teacher: teacher has existing teaching assignments");
+        }
         repository.delete(entity);
     }
 

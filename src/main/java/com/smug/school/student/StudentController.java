@@ -1,6 +1,7 @@
 package com.smug.school.student;
 
 import com.smug.school.common.PageResponse;
+import com.smug.school.enrollment.dto.EnrollmentResponse;
 import com.smug.school.student.dto.StudentRequest;
 import com.smug.school.student.dto.StudentResponse;
 import jakarta.validation.Valid;
@@ -11,6 +12,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/students")
@@ -33,6 +35,11 @@ public class StudentController {
     @GetMapping("/{id}")
     public StudentResponse get(@PathVariable Long id) {
         return service.findById(id);
+    }
+
+    @GetMapping("/{id}/enrollments")
+    public List<EnrollmentResponse> getEnrollments(@PathVariable Long id) {
+        return service.getEnrollments(id);
     }
 
     @PostMapping
